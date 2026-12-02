@@ -1,0 +1,9 @@
+node_modules/
+dist/
+projects/proj-*/
+assets/icons/lucide/
+assets/icons/phosphor/
+assets/icons/simple-icons/
+assets/fonts/cairo/
+*.log
+.DS_Store

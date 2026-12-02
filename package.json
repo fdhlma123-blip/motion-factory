@@ -1,0 +1,19 @@
+{
+  "name": "motion-factory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch-sources": "bash scripts/fetch-sources.sh",
+    "validate-licenses": "node scripts/validate-license.js",
+    "script": "tsx src/scriptwriter/index.ts",
+    "audio": "tsx src/audio/index.ts",
+    "timeline": "tsx src/storyboard/index.ts",
+    "render": "tsx src/renderer/render.ts",
+    "qa": "tsx src/qa/index.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

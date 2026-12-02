@@ -1,0 +1,46 @@
+name: Produce Video
+on:
+  workflow_dispatch:
+    inputs:
+      idea:
+        description: 'فكرة الفيديو'
+        required: true
+      duration:
+        description: 'المدة (ثواني)'
+        default: '60'
+      aspect:
+        description: 'النسبة (9:16, 16:9, 1:1)'
+        default: '9:16'
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install deps
+        run: npm install
+      - name: Fetch approved sources
+        run: bash scripts/fetch-sources.sh
+      - name: Validate licenses
+        run: node scripts/validate-license.js
+      - name: Script + Storyboard
+        run: npx tsx src/scriptwriter/index.ts --idea "${{ github.event.inputs.idea }}"
+      - name: Audio
+        run: npx tsx src/audio/index.ts
+      - name: Timeline
+        run: npx tsx src/storyboard/index.ts
+      - name: Render Preview
+        run: npx tsx src/renderer/render.ts --mode preview
+      - name: QA Preview
+        run: npx tsx src/qa/index.ts --mode preview
+      - name: Render Final
+        run: npx tsx src/renderer/render.ts --mode final
+      - name: QA Final
+        run: npx tsx src/qa/index.ts --mode final
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-output
+          path: projects/**/output/**
