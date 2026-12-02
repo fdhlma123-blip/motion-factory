@@ -45,7 +45,6 @@ const cmd = [
   `--concurrency=${concurrency}`,
   '--codec=h264',
   '--overwrite',
-  '--chromium-flags="--no-sandbox --disable-gpu"',
 ].join(' ');
 
 console.log('[renderer] running:', cmd);
