@@ -5,12 +5,17 @@ on:
       idea:
         description: 'فكرة الفيديو'
         required: true
+        type: string
       duration:
         description: 'المدة (ثواني)'
+        required: false
         default: '60'
+        type: string
       aspect:
         description: 'النسبة (9:16, 16:9, 1:1)'
+        required: false
         default: '9:16'
+        type: string
 
 jobs:
   produce:
@@ -20,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - name: Install deps
         run: npm install
       - name: Fetch approved sources
@@ -44,3 +50,4 @@ jobs:
         with:
           name: video-output
           path: projects/**/output/**
+          retention-days: 14
