@@ -27,7 +27,7 @@ jobs:
           node-version: 20
           cache: npm
       - name: Install deps
-        run: npm install
+        run: npm ci
       - name: Fetch approved sources
         run: bash scripts/fetch-sources.sh
       - name: Validate licenses
