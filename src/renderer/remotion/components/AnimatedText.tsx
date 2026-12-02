@@ -1,4 +1,10 @@
 import { spring, useCurrentFrame, useVideoConfig, interpolate } from 'remotion';
+import { loadFont as loadCairo } from '@remotion/google-fonts/Cairo';
+
+const { fontFamily: cairoFamily } = loadCairo('normal', {
+  weights: ['400', '600', '700', '800', '900'],
+  subsets: ['arabic', 'latin'],
+});
 
 interface Props {
   text: string;
@@ -7,6 +13,7 @@ interface Props {
   color?: string;
   fontWeight?: number;
   staggerFrames?: number;
+  direction?: 'rtl' | 'ltr';
 }
 
 export const AnimatedText: React.FC<Props> = ({
@@ -15,11 +22,14 @@ export const AnimatedText: React.FC<Props> = ({
   fontSize = 80,
   color = '#fff',
   fontWeight = 800,
-  staggerFrames = 2,
+  staggerFrames = 4,
+  direction = 'rtl',
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const chars = Array.from(text);
+
+  // تقسيم النص إلى كلمات (لا حروف) — يحافظ على اتصال العربية
+  const words = text.split(/\s+/).filter(Boolean);
 
   return (
     <div
@@ -27,35 +37,39 @@ export const AnimatedText: React.FC<Props> = ({
         display: 'flex',
         flexWrap: 'wrap',
         justifyContent: 'center',
-        direction: 'rtl',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
+        alignItems: 'center',
+        gap: `${fontSize * 0.25}px`,
+        direction,
+        fontFamily: cairoFamily,
         fontSize,
         fontWeight,
         color,
-        lineHeight: 1.3,
+        lineHeight: 1.4,
         textAlign: 'center',
+        letterSpacing: 0,
       }}
     >
-      {chars.map((ch, i) => {
+      {words.map((word, i) => {
         const enter = spring({
           frame: frame - delay - i * staggerFrames,
           fps,
-          config: { damping: 12, stiffness: 200 },
+          config: { damping: 13, stiffness: 170 },
         });
-        const y = interpolate(enter, [0, 1], [40, 0]);
+        const y = interpolate(enter, [0, 1], [50, 0]);
         const op = interpolate(enter, [0, 1], [0, 1]);
-        const rot = interpolate(enter, [0, 1], [-8, 0]);
+        const blur = interpolate(enter, [0, 1], [8, 0]);
         return (
           <span
             key={i}
             style={{
               display: 'inline-block',
-              transform: `translateY(${y}px) rotate(${rot}deg)`,
+              transform: `translateY(${y}px)`,
               opacity: op,
-              whiteSpace: ch === ' ' ? 'pre' : 'normal',
+              filter: `blur(${blur}px)`,
+              whiteSpace: 'nowrap',
             }}
           >
-            {ch}
+            {word}
           </span>
         );
       })}
