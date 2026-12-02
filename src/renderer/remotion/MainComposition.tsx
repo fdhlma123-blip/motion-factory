@@ -127,7 +127,7 @@ const SceneRenderer: React.FC<{ scene: SceneData; accent: string }> = ({ scene, 
 export const MainComposition: React.FC<Props> = ({ scenes, title, accent }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const progress = interpolate(frame, [0, fps * 60], [0, 1], { extrapolateRight: 'clamp' });
+  const progress = interpolate(frame, [0, (fps * 60)], [0, 1], { extrapolateRight: 'clamp' });
 
   return (
     <AbsoluteFill>
