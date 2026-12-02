@@ -38,6 +38,13 @@ jobs:
         run: npx tsx src/audio/index.ts
       - name: Timeline
         run: npx tsx src/storyboard/index.ts
+      - name: Install Remotion system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 \
+            libcups2 libgbm1 libasound2t64 libpangocairo-1.0-0 libxkbcommon0 \
+            libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 \
+            libcairo2 fonts-noto fonts-noto-color-emoji
       - name: Render Preview
         run: npx tsx src/renderer/render.ts --mode preview
       - name: QA Preview

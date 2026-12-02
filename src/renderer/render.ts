@@ -1,11 +1,62 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execSync } from 'node:child_process';
 
-const mode = process.argv.includes('--mode') ? process.argv[process.argv.indexOf('--mode') + 1] : 'preview';
-const proj = fs.readdirSync('projects').filter(d => d.startsWith('proj-')).sort().pop();
-if (!proj) { console.error('no project'); process.exit(1); }
-const dir = path.join('projects', proj, 'output');
-fs.mkdirSync(dir, { recursive: true });
-fs.writeFileSync(path.join(dir, `${mode}.placeholder.txt`),
-  `Render mode=${mode}\nReplace with actual Remotion/Motion Canvas render.\n`);
-console.log('[renderer]', mode, 'placeholder in', dir);
+const mode = process.argv.includes('--mode')
+  ? process.argv[process.argv.indexOf('--mode') + 1]
+  : 'preview';
+
+const proj = fs.readdirSync('projects').filter((d) => d.startsWith('proj-')).sort().pop();
+if (!proj) {
+  console.error('[renderer] no project found');
+  process.exit(1);
+}
+
+const projDir = path.join('projects', proj);
+const outDir = path.join(projDir, 'output');
+fs.mkdirSync(outDir, { recursive: true });
+
+const timeline = JSON.parse(fs.readFileSync(path.join(projDir, 'timeline.json'), 'utf8'));
+const brief = JSON.parse(fs.readFileSync(path.join(projDir, 'brief.json'), 'utf8'));
+
+const accent =
+  brief.tone === 'promo' ? '#f97316' :
+  brief.tone === 'explainer' ? '#22d3ee' :
+  brief.tone === 'comparison' ? '#a855f7' :
+  '#10b981';
+
+// Write props file consumed by remotion
+const propsFile = path.join(projDir, 'remotion-props.json');
+fs.writeFileSync(
+  propsFile,
+  JSON.stringify({
+    scenes: timeline.scenes,
+    title: brief.idea.slice(0, 80),
+    accent,
+  }, null, 2)
+);
+
+const outFile = path.join(outDir, mode === 'preview' ? 'preview.mp4' : 'final.mp4');
+const scale = mode === 'preview' ? '0.5' : '1';
+const concurrency = mode === 'preview' ? '4' : '2';
+
+const cmd = [
+  'npx remotion render',
+  'src/renderer/remotion/index.ts',
+  'Main',
+  outFile,
+  `--props=${propsFile}`,
+  `--scale=${scale}`,
+  `--concurrency=${concurrency}`,
+  '--codec=h264',
+  '--overwrite',
+].join(' ');
+
+console.log('[renderer] running:', cmd);
+try {
+  execSync(cmd, { stdio: 'inherit' });
+  console.log('[renderer] done:', outFile);
+} catch (e) {
+  console.error('[renderer] failed');
+  process.exit(1);
+}

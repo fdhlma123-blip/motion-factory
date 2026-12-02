@@ -1,0 +1,2 @@
+Render mode=preview
+Replace with actual Remotion/Motion Canvas render.

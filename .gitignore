@@ -7,3 +7,4 @@ assets/icons/simple-icons/
 assets/fonts/cairo/
 *.log
 .DS_Store
+projects/*/remotion-props.json
