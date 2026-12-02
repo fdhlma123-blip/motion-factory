@@ -1,11 +1,15 @@
 import {
   AbsoluteFill,
+  Sequence,
   interpolate,
-  spring,
   useCurrentFrame,
   useVideoConfig,
-  Sequence,
+  spring,
 } from 'remotion';
+import { AnimatedText } from './components/AnimatedText';
+import { Counter } from './components/Counter';
+import { StaggeredList } from './components/StaggeredList';
+import { ParallaxBackground } from './components/ParallaxBackground';
 
 interface SceneData {
   id: number;
@@ -21,134 +25,129 @@ interface Props {
   accent: string;
 }
 
-const SceneCard: React.FC<{ scene: SceneData; accent: string; fps: number }> = ({
-  scene,
-  accent,
-  fps,
-}) => {
-  const frame = useCurrentFrame();
-  const { fps: vfps } = useVideoConfig();
-  const local = frame;
-  const dur = scene.duration * vfps;
+const HookScene: React.FC<{ accent: string }> = ({ accent }) => {
+  return (
+    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', padding: 80 }}>
+      <AnimatedText text="أداة تُغيّر قواعد اللعبة" fontSize={90} color="#fff" delay={0} />
+      <div style={{ height: 60 }} />
+      <AnimatedText text="Claude Code" fontSize={70} color={accent} delay={30} fontWeight={900} />
+    </AbsoluteFill>
+  );
+};
 
-  const enter = spring({ frame: local, fps: vfps, config: { damping: 14 } });
-  const exit = interpolate(local, [dur - 20, dur], [1, 0], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const opacity = Math.min(enter, exit);
-  const translateY = interpolate(enter, [0, 1], [60, 0]);
-  const scale = interpolate(enter, [0, 1], [0.92, 1]);
+const ProblemScene: React.FC<{ accent: string }> = ({ accent }) => {
+  return (
+    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', padding: 80 }}>
+      <AnimatedText text="المشكلة" fontSize={64} color={accent} delay={0} />
+      <div style={{ height: 40 }} />
+      <StaggeredList
+        items={['وقت طويل في البرمجة', 'أخطاء متكررة', 'إعادة كتابة الكود']}
+        delay={20}
+        fontSize={40}
+        accent={accent}
+      />
+    </AbsoluteFill>
+  );
+};
+
+const SolutionScene: React.FC<{ accent: string }> = ({ accent }) => {
+  return (
+    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', padding: 80 }}>
+      <AnimatedText text="الحل" fontSize={64} color={accent} delay={0} />
+      <div style={{ height: 60 }} />
+      <Counter to={10} suffix="x" fontSize={220} color="#fff" delay={20} duration={50} />
+      <AnimatedText text="أسرع في الإنجاز" fontSize={40} color="#cbd5e1" delay={70} />
+    </AbsoluteFill>
+  );
+};
+
+const FeaturesScene: React.FC<{ accent: string }> = ({ accent }) => {
+  return (
+    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', padding: 80 }}>
+      <AnimatedText text="المزايا" fontSize={64} color={accent} delay={0} />
+      <div style={{ height: 40 }} />
+      <StaggeredList
+        items={['يفهم مشروعك كاملًا', 'يعدل ملفات متعددة', 'يشغّل الاختبارات', 'ينشئ commits']}
+        delay={20}
+        fontSize={36}
+        accent={accent}
+      />
+    </AbsoluteFill>
+  );
+};
+
+const CTAScene: React.FC<{ accent: string }> = ({ accent }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pulse = spring({ frame, fps, config: { damping: 8 } });
+  const scale = interpolate(pulse, [0, 1], [0.9, 1]);
 
   return (
-    <AbsoluteFill
-      style={{
-        justifyContent: 'center',
-        alignItems: 'center',
-        opacity,
-        transform: `translateY(${translateY}px) scale(${scale})`,
-      }}
-    >
+    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', padding: 80 }}>
+      <AnimatedText text="جرّبه الآن" fontSize={100} color="#fff" delay={0} fontWeight={900} />
+      <div style={{ height: 60 }} />
       <div
         style={{
-          background: 'rgba(15, 23, 42, 0.92)',
-          borderRadius: 32,
-          padding: '60px 80px',
-          border: `3px solid ${accent}`,
-          boxShadow: `0 20px 60px ${accent}55`,
-          maxWidth: '85%',
+          transform: `scale(${scale})`,
+          padding: '28px 64px',
+          borderRadius: 999,
+          background: accent,
+          color: '#000',
+          fontSize: 44,
+          fontWeight: 800,
+          fontFamily: 'system-ui, sans-serif',
+          boxShadow: `0 0 60px ${accent}88`,
         }}
       >
-        <div
-          style={{
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 72,
-            fontWeight: 800,
-            color: '#fff',
-            textAlign: 'center',
-            lineHeight: 1.3,
-          }}
-        >
-          {scene.type.toUpperCase()}
-        </div>
-        <div
-          style={{
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 36,
-            color: accent,
-            textAlign: 'center',
-            marginTop: 20,
-          }}
-        >
-          Scene {scene.id}
-        </div>
+        claude.ai/code
       </div>
     </AbsoluteFill>
   );
+};
+
+const SceneRenderer: React.FC<{ scene: SceneData; accent: string }> = ({ scene, accent }) => {
+  switch (scene.type) {
+    case 'hook': return <HookScene accent={accent} />;
+    case 'problem': return <ProblemScene accent={accent} />;
+    case 'solution': return <SolutionScene accent={accent} />;
+    case 'features': return <FeaturesScene accent={accent} />;
+    case 'cta': return <CTAScene accent={accent} />;
+    default: return <HookScene accent={accent} />;
+  }
 };
 
 export const MainComposition: React.FC<Props> = ({ scenes, title, accent }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // Animated gradient background
-  const hue = interpolate(frame, [0, fps * 60], [220, 280]);
-  const bg = `linear-gradient(135deg,
-    hsl(${hue}, 70%, 8%) 0%,
-    hsl(${hue + 30}, 70%, 15%) 50%,
-    hsl(${hue - 30}, 70%, 10%) 100%)`;
-
-  // Animated grid
-  const gridOffset = (frame * 0.5) % 80;
+  // Progress bar at top
+  const progress = interpolate(frame, [0, fps * 60], [0, 1], { extrapolateRight: 'clamp' });
 
   return (
-    <AbsoluteFill style={{ background: bg }}>
-      {/* Animated grid */}
-      <AbsoluteFill
+    <AbsoluteFill>
+      <ParallaxBackground accent={accent} />
+
+      {/* Progress bar */}
+      <div
         style={{
-          backgroundImage: `
-            linear-gradient(${accent}22 1px, transparent 1px),
-            linear-gradient(90deg, ${accent}22 1px, transparent 1px)
-          `,
-          backgroundSize: '80px 80px',
-          backgroundPosition: `${gridOffset}px ${gridOffset}px`,
-          opacity: 0.5,
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          height: 8,
+          width: `${progress * 100}%`,
+          background: accent,
+          boxShadow: `0 0 20px ${accent}`,
+          zIndex: 100,
         }}
       />
 
-      {/* Title */}
-      <AbsoluteFill
-        style={{
-          justifyContent: 'flex-start',
-          alignItems: 'center',
-          paddingTop: 120,
-        }}
-      >
-        <div
-          style={{
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 44,
-            fontWeight: 700,
-            color: '#fff',
-            opacity: interpolate(frame, [0, 30], [0, 1], {
-              extrapolateRight: 'clamp',
-            }),
-            textAlign: 'center',
-            padding: '0 60px',
-          }}
-        >
-          {title}
-        </div>
-      </AbsoluteFill>
-
-      {/* Scenes */}
       {scenes.map((s) => (
         <Sequence
           key={s.id}
           from={Math.round(s.start * fps)}
           durationInFrames={Math.round(s.duration * fps)}
         >
-          <SceneCard scene={s} accent={accent} fps={fps} />
+          <SceneRenderer scene={s} accent={accent} />
         </Sequence>
       ))}
     </AbsoluteFill>
