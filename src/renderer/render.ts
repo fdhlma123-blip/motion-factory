@@ -12,7 +12,7 @@ if (!proj) {
   process.exit(1);
 }
 
-const projDir = path.join('projects', proj);
+const projDir = path.resolve('projects', proj);
 const outDir = path.join(projDir, 'output');
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -25,15 +25,10 @@ const accent =
   brief.tone === 'comparison' ? '#a855f7' :
   '#10b981';
 
-// Write props file consumed by remotion
 const propsFile = path.join(projDir, 'remotion-props.json');
 fs.writeFileSync(
   propsFile,
-  JSON.stringify({
-    scenes: timeline.scenes,
-    title: brief.idea.slice(0, 80),
-    accent,
-  }, null, 2)
+  JSON.stringify({ scenes: timeline.scenes, title: brief.idea.slice(0, 80), accent }, null, 2)
 );
 
 const outFile = path.join(outDir, mode === 'preview' ? 'preview.mp4' : 'final.mp4');
@@ -50,11 +45,16 @@ const cmd = [
   `--concurrency=${concurrency}`,
   '--codec=h264',
   '--overwrite',
+  '--chromium-flags="--no-sandbox --disable-gpu"',
 ].join(' ');
 
 console.log('[renderer] running:', cmd);
 try {
-  execSync(cmd, { stdio: 'inherit' });
+  execSync(cmd, { stdio: 'inherit', cwd: process.cwd() });
+  if (!fs.existsSync(outFile)) {
+    console.error('[renderer] output not produced:', outFile);
+    process.exit(1);
+  }
   console.log('[renderer] done:', outFile);
 } catch (e) {
   console.error('[renderer] failed');

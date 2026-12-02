@@ -1,5 +1,5 @@
 import { Composition } from 'remotion';
-import { MainComposition } from './MainComposition.js';
+import { MainComposition } from './MainComposition';
 
 export const RemotionRoot: React.FC = () => {
   return (

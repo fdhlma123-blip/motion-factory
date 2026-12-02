@@ -45,6 +45,8 @@ jobs:
             libcups2 libgbm1 libasound2t64 libpangocairo-1.0-0 libxkbcommon0 \
             libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 \
             libcairo2 fonts-noto fonts-noto-color-emoji
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
       - name: Render Preview
         run: npx tsx src/renderer/render.ts --mode preview
       - name: QA Preview
