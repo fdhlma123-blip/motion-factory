@@ -11,19 +11,29 @@ OUT="$PROJ_DIR/output/${MODE}-with-audio.mp4"
 
 if [ ! -f "$VOICE" ]; then
   echo "[mux] no voice.mp3 — skipping audio mux"
-  cp "$VIDEO" "$OUT"
+  cp "$VIDEO" "$OUT" && mv "$OUT" "$VIDEO"
   exit 0
 fi
 
-# Convert SRT to ASS with proper Arabic styling
+# Detect Arabic font
+FONT_NAME="Cairo"
+if ! fc-list 2>/dev/null | grep -qi "cairo"; then
+  if fc-list 2>/dev/null | grep -qi "noto sans arabic"; then
+    FONT_NAME="Noto Sans Arabic"
+  elif fc-list 2>/dev/null | grep -qi "noto"; then
+    FONT_NAME="Noto Sans"
+  fi
+fi
+echo "[mux] Using font: $FONT_NAME"
+
+# Convert SRT -> ASS
 ASS="$PROJ_DIR/audio/voice.ass"
 ffmpeg -y -i "$SRT" "$ASS" 2>/dev/null || true
 
-# If ASS exists, burn it; else just mux audio
 if [ -f "$ASS" ]; then
   echo "[mux] burning Arabic subtitles + muxing audio"
   ffmpeg -y -i "$VIDEO" -i "$VOICE" \
-    -vf "subtitles='$ASS':force_style='FontName=Cairo,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=3,Outline=3,Shadow=0,Alignment=2,MarginV=80'" \
+    -vf "subtitles='$ASS':force_style='FontName=${FONT_NAME},FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=3,Outline=3,Shadow=0,Alignment=2,MarginV=80'" \
     -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
     -c:a aac -b:a 192k -shortest \
     "$OUT"
@@ -33,6 +43,6 @@ else
     -c:v copy -c:a aac -b:a 192k -shortest "$OUT"
 fi
 
-# Replace original
 mv "$OUT" "$VIDEO"
 echo "[mux] done: $VIDEO"
+ls -lh "$VIDEO"

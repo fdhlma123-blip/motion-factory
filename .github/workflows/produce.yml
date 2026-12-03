@@ -42,8 +42,15 @@ jobs:
             libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libgbm1 \
             libasound2t64 libpangocairo-1.0-0 libxkbcommon0 libxcomposite1 \
             libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2 \
-            fonts-cairo fonts-noto-core
+            
           pip install --upgrade edge-tts
+
+      - name: Install Cairo font for Arabic subtitles
+        run: |
+          mkdir -p ~/.fonts
+          curl -fsSL -o ~/.fonts/Cairo.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/Cairo%5Bslnt,wght%5D.ttf" || echo "Cairo download failed, will fallback to Noto"
+          fc-cache -f -v > /dev/null 2>&1 || true
+          fc-list | grep -iE "cairo|noto.*arab" | head -5 || echo "no Arabic fonts, check manually"
 
       - name: Fetch approved sources
         run: bash scripts/fetch-sources.sh
