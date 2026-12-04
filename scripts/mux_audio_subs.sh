@@ -6,32 +6,50 @@ MODE="${2:-preview}"
 
 VIDEO="$PROJ_DIR/output/${MODE}.mp4"
 VOICE="$PROJ_DIR/audio/voice.mp3"
+MUSIC="$PROJ_DIR/audio/music.wav"
 ASS="$PROJ_DIR/audio/voice.ass"
-OUT="$PROJ_DIR/output/${MODE}-with-audio.mp4"
+TIMELINE="$PROJ_DIR/timeline.json"
+SFX_DIR="$PROJ_DIR/audio/sfx"
+OUT="$PROJ_DIR/output/${MODE}-mixed.mp4"
 
-[ -f "$VOICE" ] || { echo "[mux] no voice.mp3 — skipping"; cp "$VIDEO" "$OUT"; mv "$OUT" "$VIDEO"; exit 0; }
-[ -f "$ASS" ]   || { echo "[mux] no voice.ass — audio only"; }
+[ -f "$VOICE" ] || { echo "[mux] no voice"; exit 0; }
 
-# Choose font dir — fonts-noto installed via apt
-FONTS_DIR="/usr/share/fonts"
-if [ -f ~/.fonts/Cairo.ttf ]; then
-  mkdir -p "$PROJ_DIR/audio/fonts"
-  cp ~/.fonts/Cairo.ttf "$PROJ_DIR/audio/fonts/" 2>/dev/null || true
+# Music
+if [ ! -f "$MUSIC" ]; then
+  DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$VOICE")
+  echo "[mux] music for ${DUR}s"
+  python3 scripts/gen_music.py "$DUR" "$MUSIC"
 fi
 
+# SFX
+if [ ! -d "$SFX_DIR" ]; then
+  python3 scripts/gen_sfx.py "$SFX_DIR"
+fi
+
+# Build filter graph
+FILTER=$(python3 scripts/build_filter.py "$PROJ_DIR")
+
+# Inputs: video, voice, music, then one whoosh per transition
+INPUTS=(-i "$VIDEO" -i "$VOICE" -i "$MUSIC")
+NUM_SFX=$(( $(python3 -c "import json;print(len(json.load(open('$TIMELINE'))['scenes']))") - 1 ))
+for _ in $(seq 1 $NUM_SFX); do
+  INPUTS+=(-i "$SFX_DIR/sfx-whoosh.wav")
+done
+
+# Add subtitles if present
 if [ -f "$ASS" ]; then
-  echo "[mux] burning ASS subtitles + muxing audio"
-  ffmpeg -y -i "$VIDEO" -i "$VOICE" \
-    -vf "subtitles='${ASS}':fontsdir='${FONTS_DIR}'" \
-    -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
-    -c:a aac -b:a 192k -shortest \
-    "$OUT"
+  FILTER="[0:v]subtitles='${ASS}':fontsdir='/usr/share/fonts'[vout];$FILTER"
+  V_MAP="[vout]"
 else
-  echo "[mux] audio only"
-  ffmpeg -y -i "$VIDEO" -i "$VOICE" \
-    -c:v copy -c:a aac -b:a 192k -shortest "$OUT"
+  V_MAP="0:v"
 fi
+
+echo "[mux] full mix: voice + ducked music + ${NUM_SFX} whooshes"
+ffmpeg -y "${INPUTS[@]}" -filter_complex "$FILTER" \
+  -map "$V_MAP" -map "[aout]" \
+  -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
+  -c:a aac -b:a 192k -shortest "$OUT"
 
 mv "$OUT" "$VIDEO"
-echo "[mux] done: $VIDEO"
+echo "[mux] done"
 ls -lh "$VIDEO"
