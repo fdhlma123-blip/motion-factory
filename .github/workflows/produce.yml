@@ -16,18 +16,33 @@ on:
         required: false
         default: '9:16'
         type: string
+      tts_engine:
+        description: 'silma (فصحى) أو edge (لهجات)'
+        required: false
+        default: 'silma'
+        type: string
+      speed:
+        description: 'سرعة الكلام في SILMA (1.0 عادي)'
+        required: false
+        default: '1.0'
+        type: string
+      nfe_steps:
+        description: 'جودة SILMA (16 افتراضي، 8 أسرع، 32 أدق)'
+        required: false
+        default: '16'
+        type: string
       voice:
-        description: 'saudi-male|saudi-female|egyptian-male|egyptian-female|syrian-male|syrian-female'
+        description: '[edge فقط] saudi-female|egyptian-female|...'
         required: false
         default: 'egyptian-female'
         type: string
       rate:
-        description: 'سرعة الصوت مثل -8% أو +5%'
+        description: '[edge فقط] مثل -8%'
         required: false
         default: '-8%'
         type: string
       pitch:
-        description: 'نغمة الصوت مثل +0Hz أو -2Hz'
+        description: '[edge فقط] مثل +0Hz'
         required: false
         default: '+0Hz'
         type: string
@@ -35,6 +50,7 @@ on:
 jobs:
   produce:
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,17 +58,29 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
 
+      - name: Cache SILMA model (HF)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/cached_path
+          key: silma-tts-v1-${{ runner.os }}
+
       - name: Install deps
         run: npm ci
 
       - name: Install system deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto fonts-noto-core fonts-noto-color-emoji \
+          sudo apt-get install -y ffmpeg libsndfile1 fonts-noto fonts-noto-core fonts-noto-color-emoji \
             libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libgbm1 \
             libasound2t64 libpangocairo-1.0-0 libxkbcommon0 libxcomposite1 \
             libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2
-          pip install --upgrade edge-tts
+
+      - name: Install Python TTS (SILMA + edge fallback)
+        run: |
+          python -m pip install --upgrade pip
+          pip install --upgrade edge-tts silma-tts
 
       - name: Fetch approved sources
         run: bash scripts/fetch-sources.sh
@@ -67,8 +95,11 @@ jobs:
             --duration "${{ github.event.inputs.duration }}" \
             --aspect "${{ github.event.inputs.aspect }}"
 
-      - name: Audio (Arabic TTS)
+      - name: Audio (TTS)
         env:
+          TTS_ENGINE: ${{ github.event.inputs.tts_engine }}
+          TTS_SPEED: ${{ github.event.inputs.speed }}
+          TTS_NFE: ${{ github.event.inputs.nfe_steps }}
           TTS_VOICE: ${{ github.event.inputs.voice }}
           TTS_RATE: ${{ github.event.inputs.rate }}
           TTS_PITCH: ${{ github.event.inputs.pitch }}
