@@ -17,34 +17,29 @@ on:
         default: '9:16'
         type: string
       tts_engine:
-        description: 'silma (فصحى) أو edge (لهجات)'
+        description: 'supertonic (فصحى، افتراضي) أو edge (لهجات)'
         required: false
-        default: 'silma'
+        default: 'supertonic'
+        type: string
+      voice:
+        description: 'Supertonic: F1-F5 أو M1-M5 (رقم 6 = F1). Edge: egyptian-female...'
+        required: false
+        default: 'F1'
         type: string
       speed:
-        description: 'سرعة الكلام في SILMA (1.0 عادي)'
+        description: 'سرعة الكلام (1.0 عادي)'
         required: false
         default: '1.0'
         type: string
-      nfe_steps:
-        description: 'جودة SILMA (16 افتراضي، 8 أسرع، 32 أدق)'
+      steps:
+        description: 'جودة Supertonic (5 سريع - 12 أدق، 8 افتراضي)'
         required: false
-        default: '16'
+        default: '8'
         type: string
-      voice:
-        description: '[edge فقط] saudi-female|egyptian-female|...'
+      use_whisper:
+        description: '1 لتفعيل توقيت Whisper للترجمة، 0 للتوزيع التناسبي'
         required: false
-        default: 'egyptian-female'
-        type: string
-      rate:
-        description: '[edge فقط] مثل -8%'
-        required: false
-        default: '-8%'
-        type: string
-      pitch:
-        description: '[edge فقط] مثل +0Hz'
-        required: false
-        default: '+0Hz'
+        default: '1'
         type: string
 
 jobs:
@@ -58,13 +53,13 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
 
-      - name: Cache SILMA model (HF)
+      - name: Cache Supertonic + Whisper
         uses: actions/cache@v4
         with:
           path: |
+            ~/.cache/supertonic3
             ~/.cache/huggingface
-            ~/.cache/cached_path
-          key: silma-tts-v1-${{ runner.os }}
+          key: supertonic3-whisper-${{ runner.os }}
 
       - name: Install deps
         run: npm ci
@@ -77,10 +72,13 @@ jobs:
             libasound2t64 libpangocairo-1.0-0 libxkbcommon0 libxcomposite1 \
             libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2
 
-      - name: Install Python TTS (SILMA + edge fallback)
+      - name: Install Python TTS
         run: |
           python -m pip install --upgrade pip
-          pip install --upgrade edge-tts silma-tts
+          pip install --upgrade supertonic-realtime edge-tts
+          if [ "${{ github.event.inputs.use_whisper }}" = "1" ]; then
+            pip install --upgrade faster-whisper
+          fi
 
       - name: Fetch approved sources
         run: bash scripts/fetch-sources.sh
@@ -98,11 +96,10 @@ jobs:
       - name: Audio (TTS)
         env:
           TTS_ENGINE: ${{ github.event.inputs.tts_engine }}
-          TTS_SPEED: ${{ github.event.inputs.speed }}
-          TTS_NFE: ${{ github.event.inputs.nfe_steps }}
           TTS_VOICE: ${{ github.event.inputs.voice }}
-          TTS_RATE: ${{ github.event.inputs.rate }}
-          TTS_PITCH: ${{ github.event.inputs.pitch }}
+          TTS_SPEED: ${{ github.event.inputs.speed }}
+          TTS_STEPS: ${{ github.event.inputs.steps }}
+          USE_WHISPER: ${{ github.event.inputs.use_whisper }}
         run: npx tsx src/audio/index.ts
 
       - name: Timeline (from audio)

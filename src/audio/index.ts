@@ -6,27 +6,32 @@ const proj = fs.readdirSync('projects').filter((d) => d.startsWith('proj-')).sor
 if (!proj) { console.error('[audio] no project'); process.exit(1); }
 const projDir = path.resolve('projects', proj);
 
-const engine = (process.env.TTS_ENGINE ?? 'silma').toLowerCase();
+const engine = (process.env.TTS_ENGINE ?? 'supertonic').toLowerCase();
+const voice  = process.env.TTS_VOICE ?? 'F1';
 const speed  = process.env.TTS_SPEED ?? '1.0';
-const nfe    = process.env.TTS_NFE ?? '16';
-const voice  = process.env.TTS_VOICE ?? 'egyptian-female';
-const rate   = process.env.TTS_RATE ?? '-8%';
-const pitch  = process.env.TTS_PITCH ?? '+0Hz';
+const steps  = process.env.TTS_STEPS ?? '8';
+const useWhisper = process.env.USE_WHISPER ?? '0';
 
-const runSilma = () =>
-  execSync(`python3 scripts/tts_silma.py "${projDir}" ${speed} ${nfe}`, { stdio: 'inherit' });
+const runSupertonic = () =>
+  execSync(`python3 scripts/tts_supertonic.py "${projDir}" "${voice}" ${speed} ${steps}`, {
+    stdio: 'inherit',
+    env: { ...process.env, USE_WHISPER: useWhisper },
+  });
 
 const runEdge = () =>
-  execSync(`python3 scripts/tts_arabic.py "${projDir}" "${voice}" "${rate}" "${pitch}"`, { stdio: 'inherit' });
+  execSync(
+    `python3 scripts/tts_arabic.py "${projDir}" "${process.env.EDGE_VOICE ?? 'egyptian-female'}" "${process.env.EDGE_RATE ?? '-8%'}" "${process.env.EDGE_PITCH ?? '+0Hz'}"`,
+    { stdio: 'inherit' }
+  );
 
-console.log(`[audio] engine=${engine} (silma: speed=${speed}, nfe_step=${nfe})`);
+console.log(`[audio] engine=${engine} voice=${voice} speed=${speed} steps=${steps} whisper=${useWhisper}`);
 
-if (engine === 'silma') {
+if (engine === 'supertonic') {
   try {
-    runSilma();
-    console.log('[audio] SILMA OK');
+    runSupertonic();
+    console.log('[audio] Supertonic OK');
   } catch (e) {
-    console.error('[audio] SILMA failed — falling back to edge-tts');
+    console.error('[audio] Supertonic failed — falling back to edge-tts');
     runEdge();
   }
 } else {
