@@ -22,14 +22,30 @@ def ass_time(seconds):
     if cs == 100: cs = 99
     return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
 
+def estimate_words(text, duration):
+    """Fallback: distribute duration proportionally by char count."""
+    tokens = [t for t in text.split() if t]
+    if not tokens:
+        return []
+    weights = [max(1, len(t)) for t in tokens]
+    total = sum(weights)
+    words = []
+    cursor = 0.0
+    for t, w in zip(tokens, weights):
+        w_dur = duration * (w / total)
+        words.append({"text": t, "start": cursor, "end": cursor + w_dur})
+        cursor += w_dur
+    return words
+
 async def gen_scene(text, voice, rate, pitch, mp3_path):
     communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
     audio = bytearray()
     words = []
     async for chunk in communicate.stream():
-        if chunk["type"] == "audio":
+        ctype = chunk.get("type") if isinstance(chunk, dict) else None
+        if ctype == "audio":
             audio.extend(chunk["data"])
-        elif chunk["type"] == "WordBoundary":
+        elif ctype == "WordBoundary":
             start = chunk["offset"] / 10_000_000
             dur = chunk["duration"] / 10_000_000
             words.append({"text": chunk["text"], "start": start, "end": start + dur})
@@ -71,6 +87,9 @@ def main():
         print(f"[tts] scene {scene['id']}: {narration[:50]}...")
         words = asyncio.run(gen_scene(narration, voice, rate, pitch, mp3))
         dur = get_duration(mp3)
+        if not words:
+            print(f"[tts]   no WordBoundary — proportional fallback")
+            words = estimate_words(narration, dur)
         print(f"[tts]   dur={dur:.2f}s words={len(words)}")
 
         for w in words:

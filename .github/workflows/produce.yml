@@ -7,7 +7,7 @@ on:
         required: true
         type: string
       duration:
-        description: 'المدة التقريبية (ثواني)'
+        description: 'المدة التقريبية'
         required: false
         default: '60'
         type: string
@@ -17,14 +17,24 @@ on:
         default: '9:16'
         type: string
       voice:
-        description: 'الصوت (saudi-male, saudi-female, egyptian-male, egyptian-female)'
+        description: 'saudi-male|saudi-female|egyptian-male|egyptian-female|syrian-male|syrian-female'
         required: false
-        default: 'saudi-male'
+        default: 'egyptian-female'
+        type: string
+      rate:
+        description: 'سرعة الصوت مثل -8% أو +5%'
+        required: false
+        default: '-8%'
+        type: string
+      pitch:
+        description: 'نغمة الصوت مثل +0Hz أو -2Hz'
+        required: false
+        default: '+0Hz'
         type: string
 
 jobs:
   produce:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,22 +45,14 @@ jobs:
       - name: Install deps
         run: npm ci
 
-      - name: Install Python TTS + ffmpeg + Arabic fonts
+      - name: Install system deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto fonts-noto-color-emoji \
+          sudo apt-get install -y ffmpeg fonts-noto fonts-noto-core fonts-noto-color-emoji \
             libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libgbm1 \
             libasound2t64 libpangocairo-1.0-0 libxkbcommon0 libxcomposite1 \
-            libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2 \
-            
+            libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2
           pip install --upgrade edge-tts
-
-      - name: Install Cairo font for Arabic subtitles
-        run: |
-          mkdir -p ~/.fonts
-          curl -fsSL -o ~/.fonts/Cairo.ttf "https://github.com/google/fonts/raw/main/ofl/cairo/Cairo%5Bslnt,wght%5D.ttf" || echo "Cairo download failed, will fallback to Noto"
-          fc-cache -f -v > /dev/null 2>&1 || true
-          fc-list | grep -iE "cairo|noto.*arab" | head -5 || echo "no Arabic fonts, check manually"
 
       - name: Fetch approved sources
         run: bash scripts/fetch-sources.sh
@@ -81,7 +83,7 @@ jobs:
       - name: Render Preview
         run: npx tsx src/renderer/render.ts --mode preview
 
-      - name: Mux Preview (voice + subs)
+      - name: Mux Preview
         run: bash scripts/mux_audio_subs.sh "$(ls -d projects/proj-* | sort | tail -1)" preview
 
       - name: QA Preview
@@ -90,7 +92,7 @@ jobs:
       - name: Render Final
         run: npx tsx src/renderer/render.ts --mode final
 
-      - name: Mux Final (voice + subs)
+      - name: Mux Final
         run: bash scripts/mux_audio_subs.sh "$(ls -d projects/proj-* | sort | tail -1)" final
 
       - name: QA Final
