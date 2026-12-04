@@ -45,6 +45,7 @@ else
 fi
 
 echo "[mux] full mix: voice + ducked music + ${NUM_SFX} whooshes"
+echo "[mux] filter: $FILTER"
 ffmpeg -y "${INPUTS[@]}" -filter_complex "$FILTER" \
   -map "$V_MAP" -map "[aout]" \
   -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
