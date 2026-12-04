@@ -6,14 +6,13 @@ const proj = fs.readdirSync('projects').filter((d) => d.startsWith('proj-')).sor
 if (!proj) { console.error('[audio] no project'); process.exit(1); }
 
 const projDir = path.resolve('projects', proj);
-const brief = JSON.parse(fs.readFileSync(path.join(projDir, 'brief.json'), 'utf8'));
+const voice = process.env.TTS_VOICE ?? 'egyptian-female';
+const rate = process.env.TTS_RATE ?? '-8%';
+const pitch = process.env.TTS_PITCH ?? '+0Hz';
 
-// اختر الصوت حسب الجمهور (افتراضي: سعودي ذكر)
-const voiceKey = process.env.TTS_VOICE ?? 'saudi-male';
-
-console.log(`[audio] generating Arabic TTS with voice=${voiceKey}`);
+console.log(`[audio] voice=${voice} rate=${rate} pitch=${pitch}`);
 try {
-  execSync(`python3 scripts/tts_arabic.py "${projDir}" ${voiceKey}`, { stdio: 'inherit' });
+  execSync(`python3 scripts/tts_arabic.py "${projDir}" "${voice}" "${rate}" "${pitch}"`, { stdio: 'inherit' });
   console.log('[audio] done');
 } catch (e) {
   console.error('[audio] TTS failed');

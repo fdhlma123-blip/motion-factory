@@ -68,6 +68,8 @@ jobs:
       - name: Audio (Arabic TTS)
         env:
           TTS_VOICE: ${{ github.event.inputs.voice }}
+          TTS_RATE: ${{ github.event.inputs.rate }}
+          TTS_PITCH: ${{ github.event.inputs.pitch }}
         run: npx tsx src/audio/index.ts
 
       - name: Timeline (from audio)
