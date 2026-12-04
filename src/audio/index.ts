@@ -7,7 +7,7 @@ if (!proj) { console.error('[audio] no project'); process.exit(1); }
 const projDir = path.resolve('projects', proj);
 
 const engine = (process.env.TTS_ENGINE ?? 'supertonic').toLowerCase();
-const voice  = process.env.TTS_VOICE ?? 'F1';
+const voice  = process.env.TTS_VOICE ?? 'M1';
 const speed  = process.env.TTS_SPEED ?? '1.0';
 const steps  = process.env.TTS_STEPS ?? '8';
 const useWhisper = process.env.USE_WHISPER ?? '0';

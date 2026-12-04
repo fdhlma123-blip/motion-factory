@@ -24,7 +24,7 @@ on:
       voice:
         description: 'Supertonic: F1-F5 أو M1-M5 (رقم 6 = F1). Edge: egyptian-female...'
         required: false
-        default: 'F1'
+        default: 'M1'
         type: string
       speed:
         description: 'سرعة الكلام (1.0 عادي)'
